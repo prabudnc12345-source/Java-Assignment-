@@ -1,0 +1,234 @@
+package shyam;
+
+public class Member {
+	    protected int memberId;
+	    protected String name;
+	    protected String email;
+	    protected String phone;
+
+	    public Member(int memberId, String name, String email, String phone) {
+	        this.memberId = memberId;
+	        this.name = name;
+	        this.email = email;
+	        this.phone = phone;
+	    }
+
+	    public void display() {
+	        System.out.println("Member: " + name + " (" + memberId + ")");
+	    }
+	} 
+//studentmember
+package shyam;
+
+public class StudentMember extends Member {
+				    private String dept;
+				    private int borrowLimit;
+
+				    public StudentMember(int memberId, String name, String email, String phone, String dept, int borrowLimit) {
+				        super(memberId, name, email, phone);
+				        this.dept = dept;
+				        this.borrowLimit = borrowLimit;
+				    }
+
+				    @Override
+				    public void display() {
+				        System.out.println("Student: " + name + " (Dept: " + dept + ", Limit: " + borrowLimit + ")");
+				    }
+
+				    public int getBorrowLimit() { return borrowLimit; }
+				}
+
+				class FacultyMember extends Member {
+				    private String designation;
+				    private int borrowLimit;
+
+				    public FacultyMember(int memberId, String name, String email, String phone, String designation, int borrowLimit) {
+				        super(memberId, name, email, phone);
+				        this.designation = designation;
+				        this.borrowLimit = borrowLimit;
+				    }
+
+				    @Override
+				    public void display() {
+				        System.out.println("Faculty: " + name + " (" + designation + ", Limit: " + borrowLimit + ")");
+				    }
+
+				    public int getBorrowLimit() { return borrowLimit; }
+				}
+
+// book
+package shyam;
+
+public class Book {
+		    private int bookId;
+		    private String title;
+		    private String author;
+		    private String category;
+		    private boolean available;
+
+		    public Book(int bookId, String title, String author, String category) {
+		        this.bookId = bookId;
+		        this.title = title;
+		        this.author = author;
+		        this.category = category;
+		        this.available = true;
+		    }
+
+		    public int getBookId() { return bookId; }
+		    public String getTitle() { return title; }
+		    public String getAuthor() { return author; }
+		    public String getCategory() { return category; }
+		    public boolean isAvailable() { return available; }
+		    public void setAvailable(boolean available) { this.available = available; }
+
+		    public void display() {
+		        System.out.println("Book: " + title + " by " + author + " [" + (available ? "Available" : "Issued") + "]");
+		    }
+
+}
+
+//LibraryService
+package shyam;
+import java.util.*;
+public class LibraryService {
+		    private List<Member> members = new ArrayList<>();
+		    private List<Book> books = new ArrayList<>();
+		    private Map<Member, List<Book>> borrowRecords = new HashMap<>();
+
+		    public void addMember(Member m) {
+		        members.add(m);
+		        System.out.println("Added member: " + m.name);
+		    }
+
+		    public void addBook(Book b) {
+		        books.add(b);
+		        System.out.println("Added book: " + b.getTitle());
+		    }
+
+		    // Borrow a book
+		    public void borrowBook(Member m, Book b) {
+		        if (!b.isAvailable()) {
+		            System.out.println("Book not available!");
+		            return;
+		        }
+		        borrowRecords.putIfAbsent(m, new ArrayList<>());
+		        borrowRecords.get(m).add(b);
+		        b.setAvailable(false);
+		        System.out.println(m.name + " borrowed " + b.getTitle());
+		    }
+
+		    // Return a book
+		    public void returnBook(Member m, Book b) {
+		        if (borrowRecords.containsKey(m) && borrowRecords.get(m).remove(b)) {
+		            b.setAvailable(true);
+		            System.out.println(m.name + " returned " + b.getTitle());
+		        } else {
+		            System.out.println("No such borrow record!");
+		        }
+		    }
+
+		    // Method Overloading (Search by Title or Author or ISBN(BookId))
+		    public void search(String title) {
+		        for (Book b : books) {
+		            if (b.getTitle().equalsIgnoreCase(title)) {
+		                b.display();
+		                return;
+		            }
+		        }
+		        System.out.println("Book not found by title: " + title);
+		    }
+
+		    public void search(int bookId) {
+		        for (Book b : books) {
+		            if (b.getBookId() == bookId) {
+		                b.display();
+		                return;
+		            }
+		        }
+		        System.out.println("Book not found with ID: " + bookId);
+		    }
+
+		    public void searchByAuthor(String author) {
+		        for (Book b : books) {
+		            if (b.getAuthor().equalsIgnoreCase(author)) {
+		                b.display();
+		            }
+		        }
+		    }
+
+		    // Calculate fine (Method Overriding example → different logic in subclasses)
+		    public double calcFine(Member m, int overdueDays) {
+		        return overdueDays * 1.0; // default fine
+		    }
+
+		    public double calcFine(StudentMember m, int overdueDays) {
+		        return overdueDays * 2.0; // students pay 2 Rs per day
+		    }
+
+		    public double calcFine(FacultyMember m, int overdueDays) {
+		        return overdueDays * 0.5; // faculty pays less fine
+		    }
+
+		    public void printBorrowedItems() {
+		        for (Member m : borrowRecords.keySet()) {
+		            System.out.println("Member: " + m.name + " borrowed:");
+		            for (Book b : borrowRecords.get(m)) {
+		                System.out.println("  - " + b.getTitle());
+		            }
+		        }
+
+//LibraryAppMain
+package shyam;
+
+public class LibraryAppMain {
+		    public static void main(String[] args) {
+		        LibraryService lib = new LibraryService();
+
+		        // Add Members
+		        StudentMember s1 = new StudentMember(1, "Anand", "anand@mail.com", "98765", "CSE", 3);
+		        FacultyMember f1 = new FacultyMember(2, "Dr. Priya", "priya@mail.com", "87654", "Professor", 5);
+		        lib.addMember(s1);
+		        lib.addMember(f1);
+
+		        // Add Books
+		        Book b1 = new Book(101, "Java Basics", "James Gosling", "Programming");
+		        Book b2 = new Book(102, "Database Systems", "Navathe", "Database");
+		        lib.addBook(b1);
+		        lib.addBook(b2);
+
+		        // Borrow & Return
+		        lib.borrowBook(s1, b1);
+		        lib.borrowBook(f1, b2);
+		        lib.printBorrowedItems();
+
+		        lib.returnBook(s1, b1);
+
+		        // Search
+		        lib.search("Java Basics");
+		        lib.search(102);
+		        lib.searchByAuthor("Navathe");
+
+		        // Calculate Fine
+		        System.out.println("Fine for Student (5 days): " + lib.calcFine(s1,5));
+		        System.out.println("Fine for Faculty (5 days): " + lib.calcFine(f1,5));
+
+		    }
+}
+
+output:
+Added member: Anand
+Added member: Dr. Priya
+Added book: Java Basics
+Added book: Database Systems
+Anand borrowed Java Basics
+Dr. Priya borrowed Database Systems
+Member: Anand borrowed:
+  - Java Basics
+Member: Dr. Priya borrowed:
+  - Database Systems
+Anand returned Java Basics
+Book: Java Basics by James Gosling [Available]
+Book: Database Systems by Navathe [Issued]
+Book: Database Systems by Navathe [Issued]
+Fine for Student (5 days): 10.0
+Fine for Faculty (5 days): 2.5
