@@ -1,0 +1,187 @@
+package shyam;
+import java.util.*;
+import java.time.*;
+enum VehicleType { CAR, BIKE }
+public class ParkingSpot {
+private int spotId;
+private VehicleType type;
+private boolean isOccupied;
+public ParkingSpot(int spotId, VehicleType type) {
+this.spotId = spotId;
+this.type = type;
+this.isOccupied = false;
+}
+public boolean isAvailable() { return !isOccupied; }
+public void occupy() { isOccupied = true; }
+public void vacate() { isOccupied = false; }
+public VehicleType getType() { return type; }
+public int getSpotId() { return spotId; }
+@Override
+public String toString() {
+return "Spot " + spotId + " [" + type + "] - " + (isOccupied ? "Occupied" : 
+"Available");
+}
+}
+ class Vehicle {
+ private String licensePlate;
+ private VehicleType type;
+ public Vehicle(String licensePlate, VehicleType type) {
+ this.licensePlate = licensePlate;
+ this.type = type;
+}
+ public VehicleType getType() { return type; }
+ public String getLicensePlate() { return licensePlate; }
+}
+class Ticket {
+ private static int counter = 1;
+ private int ticketId;
+ private LocalDateTime entryTime;
+ private ParkingSpot spot;
+ private Vehicle vehicle;
+ public Ticket(ParkingSpot spot, Vehicle vehicle) {
+ this.ticketId = counter++;
+ this.entryTime = LocalDateTime.now();
+ this.spot = spot;
+ this.vehicle = vehicle;
+}
+ public double calculateFee(Tariff tariff) {
+ Duration duration = Duration.between(entryTime, LocalDateTime.now());
+ long hours = Math.max(1, duration.toHours());
+ return hours * tariff.getRate(vehicle.getType());
+}
+ public ParkingSpot getSpot() { return spot; }
+ public Vehicle getVehicle() { return vehicle; }public int getTicketId() { return ticketId; }
+@Override
+ public String toString() {
+ return "Ticket #" + ticketId + " | Vehicle: " + vehicle.getLicensePlate() +
+ " | Spot: " + spot.getSpotId() + " | Entry: " + entryTime;
+ }
+}
+class Tariff {
+ private Map<VehicleType, Double> rates = new HashMap<>();
+ public Tariff() {
+ rates.put(VehicleType.CAR, 50.0);
+ rates.put(VehicleType.BIKE, 20.0);
+}
+ public double getRate(VehicleType type) {
+ return rates.getOrDefault(type, 0.0);
+ }
+}
+class Payment {
+ private double amount;
+ private boolean isPaid;
+ public Payment(double amount) {
+ this.amount = amount;
+ this.isPaid = false;
+}
+ public void pay() {
+ isPaid = true;
+ System.out.println("Payment of ₹" + amount + " received.");
+}
+ public boolean isPaid() { return isPaid; }
+}
+class ExitGate {
+ public void processExit(Ticket ticket, Tariff tariff) {
+ double fee = ticket.calculateFee(tariff);
+ System.out.println("Fee Breakdown: ₹" + fee);
+ Payment payment = new Payment(fee);
+ payment.pay();
+ ticket.getSpot().vacate();
+ System.out.println("Vehicle " + ticket.getVehicle().getLicensePlate() + " exited. Spot " 
++
+ ticket.getSpot().getSpotId() + " is now available.");
+ }
+}
+class ParkingLot {
+ private List<ParkingSpot> spots = new ArrayList<>();
+ private List<Ticket> tickets = new ArrayList<>();
+ public void addSpot(ParkingSpot spot) {
+ spots.add(spot);
+ }
+ public ParkingSpot findAvailableSpot(VehicleType type) {
+ for (ParkingSpot spot : spots) {
+ if (spot.getType() == type && spot.isAvailable()) {}
+}
+ return null;}
+ public Ticket issueTicket(Vehicle vehicle) {
+ ParkingSpot spot = findAvailableSpot(vehicle.getType());
+ if (spot == null) {
+ System.out.println("No available spot for " + vehicle.getType());
+ return null;
+ }
+ spot.occupy();
+ Ticket ticket = new Ticket(spot, vehicle);
+ tickets.add(ticket);
+ System.out.println("Ticket Issued:\n" + ticket);
+ return ticket;
+}
+ public void displayOccupancy() {
+ for (ParkingSpot spot : spots) {
+ System.out.println(spot);
+ }
+ }
+}
+package shyam;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Scanner;
+public class Main {
+ public static void main(String[] args) {
+ Scanner sc = new Scanner(System.in);
+ ParkingLot lot = new ParkingLot();
+ Tariff tariff = new Tariff();
+ ExitGate exitGate = new ExitGate();
+ Map<Integer, Ticket> activeTickets = new HashMap<>();
+ while (true) {
+ System.out.println("\n--- Parking Garage Menu ---");
+ System.out.println("1. Configure Parking Spots");
+ System.out.println("2. Vehicle Entry");
+ System.out.println("3. Vehicle Exit");
+ System.out.println("4. Display Occupancy");
+ System.out.println("5. Exit");
+ System.out.print("Choose option: ";
+ int choice = sc.nextInt();
+ switch (choice) {
+ case 1:
+ System.out.print("Enter number of CAR spots: ");
+ int carSpots = sc.nextInt();
+ for (int i = 0; i < carSpots; i++)
+ lot.addSpot(new ParkingSpot(i + 1, VehicleType.CAR));
+ System.out.print("Enter number of BIKE spots: ");
+ int bikeSpots = sc.nextInt();
+ for (int i = 0; i < bikeSpots; i++);
+ lot.addSpot(new ParkingSpot(carSpots + i + 1, VehicleType.BIKE));
+ break;
+ case 2:
+ System.out.print("Enter vehicle type (CAR/BIKE): ");
+ VehicleType type = VehicleType.valueOf(sc.next().toUpperCase());
+System.out.print("Enter license plate: ");
+ String plate = sc.next;
+Vehicle vehicle = new Vehicle(plate, type);
+ Ticket ticket = lot.issueTicket(vehicle);
+ if (ticket != null)
+ activeTickets.put(ticket.getTicketId(), ticket);
+ break;
+ case 3:
+ System.out.print("Enter ticket ID: ");
+ int ticketId = sc.nextInt();
+ Ticket exitTicket = activeTickets.get(ticketId);
+ if (exitTicket != null) {
+ exitGate.processExit(exitTicket, tariff);
+ activeTickets.remove(ticketId);
+ } else {
+ System.out.println("Invalid ticket ID.");
+}
+break;
+case 4:
+lot.displayOccupancy();
+break;
+case 5:
+System.out.println("Exiting system.");
+return;
+default:
+System.out.println("Invalid option.");
+ }
+ }
+ }
+}
